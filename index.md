@@ -9,6 +9,8 @@ title: 이어담 Ieodam
 
 An e-book reader for books on your own NAS or Google Drive. Continue reading where you left off on any device.
 
+- [사용 설명서](guide/)
+- [User Guide (English)](guide/en/)
 - [개인정보처리방침](privacy/)
 - [Privacy Policy (English)](privacy/en/)
 
