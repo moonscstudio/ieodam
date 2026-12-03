@@ -67,9 +67,20 @@ Supported files:
 
 Tap **+ (Add books)** at the bottom right of the library and pick files. They appear in the library right away. If you use storage, they are also uploaded on Wi-Fi so other devices can download them. Books not uploaded yet show "Not on NAS yet".
 
+### From a computer to Google Drive
+
+If you use Google Drive, this is the easiest way.
+
+1. In a browser on your computer, open **[Upload books to Ieodam](../../upload/)**. The address is `moonscstudio.github.io/ieodam/upload`.
+2. Sign in with the **same Google account** as in the app. If Google shows a checkbox for Drive access, tick it.
+3. Drop in book files or folders and press **Start upload**. Keep the window open until it finishes.
+4. In the app, tap the **NAS library** button at the top of the library. Your folders appear with the same names. Tap a book to download and read it.
+
+Books go straight from your computer to your Drive, never to the developer.
+
 ### Put them in storage, then download
 
-Put books under `Ieodam/books` in your storage:
+Put books under `Ieodam/books` in your storage. For Google Drive, use the **upload page** above: books you add on the Drive website don't appear in the app right away.
 
 ```
 Ieodam/books/
@@ -235,6 +246,9 @@ No. Use Google Drive, or read on one device without storage.
 
 **My position doesn't carry over to another device.**
 Check that both devices use **the same storage** (the same Google account or the same NAS library folder) and are online. Books are matched by file contents, so make sure you didn't edit one copy or add a different edition.
+
+**Books I put in Google Drive don't appear.**
+Ieodam can't see books you add directly on the Drive website. Upload them with [Upload books to Ieodam](../../upload/) instead ([section 3](#s3)).
 
 **TXT text looks garbled.**
 Ieodam handles UTF-8 and CP949 (EUC-KR). If it's still garbled, the file may use another encoding; save it as UTF-8 and add it again.
