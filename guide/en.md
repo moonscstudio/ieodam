@@ -60,12 +60,15 @@ To change storage: tap the **NAS library** button (server icon) at the top of th
 Supported files:
 
 - Novels: **TXT**, **EPUB**
-- Comics: **ZIP**, **CBZ**, a folder of images
-- **PDF**
+- Comics: **ZIP**, **CBZ**, a folder of images (when downloading from storage)
+- **PDF** (a ZIP that holds only PDFs also opens)
 
 ### From this device
 
-Tap **+ (Add books)** at the bottom right of the library and pick files. They appear in the library right away. If you use storage, they are also uploaded on Wi-Fi so other devices can download them. Books not uploaded yet show "Not on NAS yet".
+Tap **+ (Add books)** at the bottom right of the library and pick a file. It is added to the library and opens right away. If you use storage, it is also uploaded on Wi-Fi so other devices can download it.
+
+- Books not uploaded yet have a **cloud mark**. In list view, tap the cloud to try uploading now (on Wi-Fi).
+- If you delete a book from storage but it is still on a device, it is uploaded again. To remove it for good, remove it from the device too.
 
 ### From a computer to Google Drive
 
@@ -85,14 +88,17 @@ Put books under `Ieodam/books` in your storage. For Google Drive, use the **uplo
 ```
 Ieodam/books/
   novels/   ← novels (TXT, EPUB)
-  comics/   ← comics (ZIP, CBZ, image folders), PDF
+  comics/   ← comics (ZIP, CBZ, image folders)
+  pdf/      ← PDF
 ```
 
-Then tap the **NAS library** button at the top of the library to see them. Tap a book to download and open it, or use **Download all** for a folder or series. On a NAS you can also change the library folder ([section 8](#s8)).
+Then tap the **NAS library** button at the top of the library to see them (it is the same button for Google Drive). Tap a book to download and open it. Use the **download button** next to a folder, or open a series and tap **Download all**, to get many at once. Books you already have are skipped, and you can stop partway. Downloaded books and folders show a **green check**. If a book you just added isn't there, tap **Refresh**. On a NAS you can also change the library folder ([section 8](#s8)).
+
+**An image folder as one comic**: open a folder of images (JPG, PNG and so on) and **… (as one comic)** appears at the top. Tap it to download the folder as a single book. The folder name becomes the title. If it is only a number, the parent folder's name is put in front.
 
 ### From a computer (iPhone, iPad)
 
-In the Finder on a Mac (or iTunes on Windows), select your device, open the **Files** tab and drag books onto Ieodam. When copying finishes, open Ieodam and the books appear in the library.
+In the Finder on a Mac (or iTunes on Windows), select your device, open the **Files** tab and drag book files onto Ieodam. Folders don't work, only files. When copying finishes, open Ieodam and the books appear in the library.
 
 ## 4. The library {#s4}
 
@@ -106,9 +112,16 @@ Buttons at the top (left to right):
 - **NAS library**: browse and download books in your storage.
 - **⋯ More**: Manage downloads, Appearance (light · dark), Language, Show the guide again, Font licenses.
 
-**Series**: books whose names end in a volume number ("Seaside Bookshop 1", "Seaside Bookshop 2") are grouped. The count on the cover is how many books are in the group.
+**Continue reading**: the top of the library shows the book you read last, how far you are (%) and when you read it. Tap it to pick up where you left off.
 
-**Continue reading** at the top shows the books you read recently. Long-press a book to remove it from the device.
+**Series**: two or more books of the same series are shown as one group. The count on the cover is how many books are in it. Books are grouped in two ways.
+
+- **By name**: when the names match after removing the volume at the end, like "Seaside Bookshop 1", "Seaside Bookshop 02" or "Seaside Bookshop Vol. 3".
+- **By folder**: when the books are in the same folder in storage, like `comics/Seaside Bookshop/`. The folder name becomes the group name.
+
+To turn this off, use **Sort → Group series**.
+
+**Remove from this device**: long-press a book. Long-press a series to remove the whole group at once. Books in storage stay there.
 
 ### Book covers {#cover}
 
@@ -148,13 +161,17 @@ Ieodam/books/novels/
 
 In the menu you can choose **Pages** or **Scroll**.
 
-Bluetooth keyboards and page turners work too: arrow keys, Space (Shift+Space goes back), Page Up / Page Down.
+In **Scroll**, swipe up and down to read and tap the screen for the menu. Text size and the way pages turn apply to all books.
+
+Bluetooth keyboards, page turners and the page buttons on e-readers work too: arrow keys, Space (Shift+Space goes back), Page Up / Page Down. The volume buttons don't turn pages.
 
 ### In the menu
 
-- **Contents**: the EPUB's table of contents. For TXT, Ieodam builds one from lines like "Chapter 1", "Prologue" or Korean chapter titles.
+- **The slider at the bottom**: drag it to jump anywhere in the book.
+- **Contents**: the EPUB's table of contents. For TXT, Ieodam builds one from lines like "Chapter 1", "Prologue" or Korean chapter titles. If it finds none, the button isn't shown.
 - **Search in book**: searches the whole book. You can ignore spaces or case, and after jumping to a result, **Back to where you were** returns you.
 - **Add bookmark / Bookmarks**: remember the current spot. Rename or delete bookmarks in the list. Bookmarks sync to your other devices too.
+- **Next volume** (⏭): shown only when there is one. See [Next volume](#next).
 - **A- / A+**: text size.
 - **Text · background**: see below.
 
@@ -164,15 +181,20 @@ Bluetooth keyboards and page turners work too: arrow keys, Space (Shift+Space go
 
 - **Background**: Cream, White, Sepia, Green, Gray, Black, or **Auto** to follow light/dark mode.
 - **Margins**: Narrow, Normal, Wide.
-- **Wide screen**: **Two columns** or **One column** when the screen is wide (two columns suit an iPad or tablet in landscape).
-- **Text**: font (Device default, MaruBuri, Nanum Myeongjo), weight, letter spacing, line spacing. **Reset** restores the defaults.
+- **Wide screen**: shows text in **Two columns** or **One column** when the screen is wide. **Auto** chooses for you (two columns on an iPad in landscape or an unfolded foldable, for example). On foldables the fold is left empty, with a column on each side.
+- **Text**: font (Device default, MaruBuri, Nanum Myeongjo), weight, letter spacing, line spacing. **Reset** restores the default weight, letter spacing and line spacing.
 - **Add a font (TTF · OTF)**: use your own font file. Long-press it to delete.
 
 For TXT files, Ieodam detects the encoding (UTF-8, or CP949/EUC-KR for Korean) so text isn't garbled.
 
-### Next volume
+### Next volume {#next}
 
-On the last page of a book in a series, turn once more to see **Next: …**, and once more to open it. If the next volume isn't on the device yet, Ieodam asks whether to download it (and shows the size when you're not on Wi-Fi).
+This works the same for novels and comics.
+
+- On the last page, turn once more and Ieodam asks whether to open the next volume. Tap **Open** to keep reading.
+- If the next volume is in storage but not on the device, it shows the size and offers **Download and open**. It also tells you when you're not on Wi-Fi.
+- If you cancel, it won't ask that way again until you close the book. Turning past the last page only shows a small notice at the bottom.
+- You can always use the **Next volume** button (⏭) at the top of the menu. In Scroll, there is also a button at the very end of the book.
 
 ## 6. Reading comics and PDFs {#s6}
 
@@ -181,17 +203,20 @@ On the last page of a book in a series, turn once more to see **Next: …**, and
 <img src="../img/tablet-comic.jpg" alt="Two-page spread on a tablet in landscape" width="480">
 
 - Turning pages works like novels: tap the left or right third, tap the middle for the menu.
-- **Direction**: Right → left (manga style) or Left → right.
-- **One page / Two pages / Auto**: Auto shows a two-page spread when the screen is wide.
-- **Split wide pages**: shows a page that holds two pages side by side as two halves.
-- **Zoom**: pinch with two fingers, then drag to move around.
+- **Direction**: Right → left (manga style) or Left → right. Comics and PDFs are remembered separately.
+- **One page / Two pages / Auto**: changes each time you tap it. Auto shows a two-page spread when the screen is wide. In a spread, the first page (the cover) is shown alone.
+- **Split wide pages**: shows a page that holds two pages side by side as two halves. It works when viewing one page at a time.
+- **Zoom**: pinch with two fingers (up to 4×), then drag to move around. Not available in Scroll.
+- **Add bookmark / Bookmarks**: comics and PDFs can have bookmarks too, and they sync to your other devices.
+- **Next volume**: the same as [Next volume](#next) for novels.
 - Use the slider in the menu to jump to any page, or switch to **Scroll** to read continuously.
 
 ## 7. Continuing on another device {#s7}
 
 Devices that use the same storage (the same Google account or the same NAS) share reading positions and bookmarks.
 
-- When you open a book that you read further on another device, you see **"You read further on … · Go"**. Tap **Go** to jump there.
+- When you open a book, Ieodam moves to **the place you read most recently** and tells you **"Moved to where you were on …"**.
+- If the connection was slow and you already turned a page, it doesn't move you. It shows a notice with a **Go** button instead. Tap it to jump there.
 - Positions saved while offline stay on the device and sync automatically once you're connected again.
 - Downloaded books can be read in airplane mode.
 - If you delete a book from the device and download it again, it still opens where you left off.
@@ -252,7 +277,7 @@ When a connection fails, the app shows the reason and **How to fix**. Common cas
 
 ## 9. Managing space on the device {#s9}
 
-**⋯ → Manage downloads** in the library lists downloaded books and their sizes so you can delete them. You can select just the **Finished** books and delete them at once.
+**⋯ → Manage downloads** in the library lists downloaded books, largest first, so you can select and delete them together. Each shows its size and how far you've read. Tap **Finished** and then **Select all** to delete only the books you've finished.
 
 Books that are in storage still open where you left off when you download them again. Books marked "Not in storage" must be added again after deleting, so be careful with those.
 
