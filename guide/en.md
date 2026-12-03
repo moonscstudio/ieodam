@@ -110,6 +110,29 @@ Buttons at the top (left to right):
 
 **Continue reading** at the top shows the books you read recently. Long-press a book to remove it from the device.
 
+### Book covers {#cover}
+
+Ieodam makes covers for you.
+
+| Book | Cover |
+| --- | --- |
+| Comics (ZIP, CBZ, image folders), PDF | The first page |
+| EPUB | The cover image inside the book |
+| TXT, or an EPUB without a cover image | A cover with the title on it |
+
+**Use your own image as a cover**: in your storage, put an image with the **same name** as the book in the **same folder**. It becomes the cover when you download the book. This is handy for novels.
+
+```
+Ieodam/books/novels/
+  Seaside Bookshop.txt
+  Seaside Bookshop.jpg   ← this image becomes the cover
+```
+
+- You can use JPG, PNG, WebP and similar images. The name must match the book's exactly, apart from the extension.
+- For Google Drive, **drop the book and the image together** on the [upload page](../../upload/). A book that is already there is skipped and only the image is uploaded.
+- If you already downloaded the book, open its folder once in the **NAS library**. The cover then changes.
+- If you replaced the image with a different one, delete the book from the device and download it again to get the new cover. Your reading position is kept.
+
 ## 5. Reading novels (TXT, EPUB) {#s5}
 
 <img src="../img/phone-2.jpg" alt="Reading a novel" width="240"> <img src="../img/phone-4.jpg" alt="Reading with a dark theme" width="240">
