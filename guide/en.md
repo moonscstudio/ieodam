@@ -53,7 +53,7 @@ Your storage is **where reading positions and bookmarks are kept** and **where y
 
 To change storage: tap the **NAS library** button (server icon) at the top of the library → **⚙ Library storage** at the top right, pick one and tap **Use this**. Your reading positions move to the new storage too.
 
-**About Google Drive**: Ieodam creates an `Ieodam` folder in My Drive and uses a permission (drive.file) that only covers **files Ieodam created**. It does not see your other Drive files.
+**About Google Drive**: Ieodam creates an `Ieodam` folder in My Drive and uses a permission (drive.file) that only covers **files Ieodam created and files you opened with Ieodam**. It does not see your other Drive files.
 
 ## 3. Adding books {#s3}
 
@@ -78,6 +78,17 @@ Ieodam/books/
 ```
 
 Then tap the **NAS library** button at the top of the library to see them. Tap a book to download and open it, or use **Download all** for a folder or series. On a NAS you can also change the library folder ([section 8](#s8)).
+
+### Books uploaded on the Google Drive website (1.0.1 and later)
+
+Books you upload on the Drive website (drive.google.com) don't appear right away, even inside `Ieodam/books`. Ieodam can only see files you allow, so allow them once from a computer.
+
+1. On the Drive website, select the book files. To select every book in a folder, press **Ctrl+A** (**⌘+A** on a Mac).
+2. Right-click → **Open with** → **Ieodam**.
+3. On the page that opens, press the allow button (**허용하기**) and sign in with the **same Google account** as in the app.
+4. In the app, open your Google Drive library → **Files opened from Drive**, and download the books.
+
+Whole folders can't be opened, and the files appear in one list rather than by folder. If you add several comics, **put the title in the file name**, like `Title 01.zip`. Allow newly uploaded files the same way.
 
 ### From a computer (iPhone, iPad)
 
