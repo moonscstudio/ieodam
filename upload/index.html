@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>이어담 책 올리기</title>
+<style>
+:root { --bg:#fdf7f4; --card:#fff; --text:#2b211d; --sub:#6f5f58; --line:#e6d6ce; --main:#8c4a2f; --on:#fff; --ok:#1a7f4b; --bad:#b3261e; color-scheme:light dark }
+@media (prefers-color-scheme:dark) { :root { --bg:#1b1614; --card:#272019; --text:#f1e6e0; --sub:#b9a79e; --line:#453830; --main:#f0b297; --on:#3a1a0c; --ok:#7fd6a5; --bad:#ffb4ab } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+main { max-width:680px; margin:0 auto; padding:32px 18px 64px }
+h1 { font-size:26px; margin:0 } h2 { font-size:18px; margin:0 0 8px }
+p { margin:6px 0 } .sub { color:var(--sub) } small { color:var(--sub) }
+section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin:16px 0 }
+button { font:inherit; font-weight:600; padding:10px 18px; border:1px solid var(--main); border-radius:10px; background:var(--main); color:var(--on); cursor:pointer }
+button.plain { background:transparent; color:var(--main) } button:disabled { opacity:.45; cursor:default }
+button:focus-visible { outline:3px solid var(--main); outline-offset:2px }
+.row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px }
+#drop { border:2px dashed var(--line); border-radius:12px; padding:28px 14px; text-align:center }
+#drop.over { border-color:var(--main); background:color-mix(in srgb, var(--main) 10%, transparent) }
+ul { list-style:none; padding:0; margin:12px 0 0; max-height:300px; overflow:auto }
+li { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid var(--line) } li span:last-child { color:var(--sub); white-space:nowrap }
+progress { width:100%; height:14px; accent-color:var(--main) }
+.ok { color:var(--ok) } .bad { color:var(--bad) }
+a { color:var(--main) }
+[hidden] { display:none !important }
+</style>
+</head>
+<body>
+<main>
+<h1 data-t="title"></h1>
+<p class="sub" data-t="intro"></p>
+
+<section>
+<h2 data-t="s1"></h2>
+<p id="who" data-t="s1hint"></p>
+<button id="login" data-t="login" disabled></button>
+</section>
+
+<section>
+<h2 data-t="s2"></h2>
+<div id="drop">
+<p data-t="drop"></p>
+<div class="row"><button id="pickDir" class="plain" data-t="pickDir"></button><button id="pickFiles" class="plain" data-t="pickFiles"></button></div>
+</div>
+<input id="dirInput" type="file" webkitdirectory multiple hidden>
+<input id="fileInput" type="file" multiple accept=".txt,.epub,.zip,.cbz,.pdf" hidden>
+<p id="summary" aria-live="polite"></p>
+<ul id="list"></ul>
+<button id="clear" class="plain" data-t="clear" hidden></button>
+</section>
+
+<section>
+<h2 data-t="s3"></h2>
+<button id="start" data-t="start" disabled></button>
+<button id="stop" class="plain" data-t="stop" hidden></button>
+<div id="prog" hidden><progress id="bar" max="1" value="0"></progress><p id="now"></p></div>
+<p id="msg" role="status"></p>
+<ul id="errors"></ul>
+</section>
+
+<small><span data-t="privacy"></span> <a id="policy" data-t="policy"></a></small>
+</main>
+
+<script src="https://accounts.google.com/gsi/client" async defer id="gsi"></script>
+<script>
+'use strict';
+// 이어담 책 올리기: 브라우저에서 사용자의 구글 드라이브 Ieodam/books 폴더로 바로 올린다(서버 없음).
+// 이어담의 웹 클라이언트로 만든 파일이라 앱(같은 구글 프로젝트, drive.file)에 따로 허용하지 않아도 보인다.
+// 폴더 규칙은 앱(lib/book_upload.dart, lib/drive_store.dart)과 같다.
+const CLIENT_ID = '1093482863702-6gg49f0nrl5lkjpk4v4cn7gt0r9v77mh.apps.googleusercontent.com';
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const API = 'https://www.googleapis.com';
+const CHUNK = 16 * 1024 * 1024; // 256KB의 배수
+const PARALLEL = 3;
+const MAX_TRIES = 8;
+const RETRY_MS = 1000;
+const FOLDER = 'application/vnd.google-apps.folder';
+const KIND = { txt: 'novels', epub: 'novels', zip: 'comics', cbz: 'comics', pdf: 'pdf' };
+const IMAGES = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']);
+
+const KO = {
+  title: '이어담 책 올리기', intro: '컴퓨터에 있는 책을 내 구글 드라이브에 올려요. 올린 책은 이어담 앱에 바로 보여요.',
+  s1: '1. 구글 로그인', s1hint: '이어담 앱에서 쓰는 것과 같은 구글 계정으로 로그인하세요.', login: '구글로 로그인', other: '다른 계정으로 로그인',
+  s2: '2. 책 고르기', drop: '책 폴더나 파일을 여기에 끌어다 놓으세요. 폴더는 폴더 그대로 올라가요.', pickDir: '폴더 고르기', pickFiles: '파일 고르기', clear: '고른 책 비우기',
+  s3: '3. 올리기', start: '올리기 시작', stop: '멈추기', resume: '이어서 올리기',
+  privacy: '책은 이 컴퓨터에서 내 구글 드라이브로 바로 가고, 개발자에게 전달되지 않아요. 이어담이 만들거나 내가 이어담으로 연 파일만 볼 수 있는 권한을 써요.', policy: '개인정보처리방침',
+  novels: '소설', comics: '만화', pdf: 'PDF', count: n => `${n}개`,
+  as: m => `${m} 계정으로 로그인했어요.`, loginFail: '로그인하지 못했어요. 다시 눌러 주세요.', noScope: '드라이브 권한을 허용해야 올릴 수 있어요. 다시 로그인하면서 체크해 주세요.', gsiFail: '구글 로그인을 불러오지 못했어요. 광고 차단 확장 프로그램을 끄고 새로고침해 보세요.',
+  total: (n, s) => `${n}개, ${s}를 올릴 수 있어요.`, skipped: n => ` 책이 아닌 파일 ${n}개는 뺐어요.`, nothing: '올릴 수 있는 책이 없어요. TXT, EPUB, ZIP, CBZ, PDF와 그림 폴더를 올릴 수 있어요.', reading: '폴더를 읽는 중…',
+  now: (a, b, d, t) => `${b}개 중 ${a}개 · ${d} / ${t}`, running: '올리는 중이에요. 끝날 때까지 이 창을 닫지 마세요.', stopping: '멈추는 중…', stopped: '멈췄어요. 이어서 올리기를 누르면 남은 책부터 올려요.',
+  done: (u, s) => `다 됐어요! ${u}개를 올렸어요.${s ? ` 이미 있던 ${s}개는 건너뛰었어요.` : ''} 이어담 앱의 구글 드라이브 서재에서 확인하세요.`,
+  failed: (u, f) => `${u}개를 올렸고 ${f}개는 올리지 못했어요. 이어서 올리기를 누르면 못 올린 책만 다시 올려요.`,
+  quota: '구글 드라이브에 남은 공간이 부족해요. 공간을 비우고 이어서 올리기를 눌러 주세요.', again: '로그인 시간이 끝났어요. "다른 계정으로 로그인"을 눌러 같은 계정으로 로그인한 뒤 이어서 올리기를 눌러 주세요.',
+  offline: '인터넷 연결이 끊겼어요', changed: '파일을 읽지 못했어요(옮기거나 바뀌었을 수 있어요)', empty: '빈 파일이에요',
+};
+const EN = {
+  title: 'Upload books to Ieodam', intro: 'Upload books from this computer to your Google Drive. They appear in the Ieodam app right away.',
+  s1: '1. Sign in with Google', s1hint: 'Use the same Google account as in the Ieodam app.', login: 'Sign in with Google', other: 'Use another account',
+  s2: '2. Choose books', drop: 'Drag book folders or files here. Folders are kept as they are.', pickDir: 'Choose a folder', pickFiles: 'Choose files', clear: 'Clear the list',
+  s3: '3. Upload', start: 'Start upload', stop: 'Stop', resume: 'Continue upload',
+  privacy: 'Books go straight from this computer to your Google Drive, never to the developer. Ieodam can only see files it created or that you opened with it.', policy: 'Privacy Policy',
+  novels: 'Novels', comics: 'Comics', pdf: 'PDF', count: n => `${n} files`,
+  as: m => `Signed in as ${m}.`, loginFail: 'Sign-in did not finish. Please try again.', noScope: 'Ieodam needs the Drive permission to upload. Sign in again and tick the box.', gsiFail: 'Google sign-in could not be loaded. Turn off ad blockers and reload.',
+  total: (n, s) => `${n} files, ${s} ready to upload.`, skipped: n => ` Left out ${n} files that are not books.`, nothing: 'No books found. You can upload TXT, EPUB, ZIP, CBZ, PDF and folders of images.', reading: 'Reading folders…',
+  now: (a, b, d, t) => `${a} of ${b} files · ${d} / ${t}`, running: 'Uploading. Keep this window open until it finishes.', stopping: 'Stopping…', stopped: 'Stopped. Press Continue upload to upload the rest.',
+  done: (u, s) => `Done! Uploaded ${u} files.${s ? ` Skipped ${s} already there.` : ''} Open your Google Drive library in Ieodam.`,
+  failed: (u, f) => `Uploaded ${u} files; ${f} failed. Press Continue upload to retry only those.`,
+  quota: 'Your Google Drive is full. Free some space, then press Continue upload.', again: 'Your sign-in expired. Press "Use another account", sign in with the same account, then press Continue upload.',
+  offline: 'The connection was lost', changed: 'The file could not be read (it may have moved or changed)', empty: 'The file is empty',
+};
+const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'ko';
+const T = lang.toLowerCase().startsWith('ko') ? KO : EN;
+const $ = id => document.getElementById(id);
+document.documentElement.lang = T === KO ? 'ko' : 'en';
+document.title = T.title;
+for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[el.dataset.t];
+$('policy').href = T === KO ? '../privacy/' : '../privacy/en/';
+
+const size = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.ceil(b / 1e3) + ' KB';
+const extOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
+const stemOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+class Fatal extends Error { } // 남은 책도 올릴 수 없는 오류(공간 부족, 로그인 끝남, 멈춤)
+
+// ── 로그인 ──
+let client = null, token = null, tokenUntil = 0, account = '';
+function gsiReady() {
+  client = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    error_callback: () => { $('who').textContent = T.loginFail; },
+    callback: async r => {
+      if (r.error) { $('who').textContent = T.loginFail; return; }
+      if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) { $('who').textContent = T.noScope; return; }
+      token = r.access_token; tokenUntil = Date.now() + (Number(r.expires_in) - 60) * 1000;
+      try {
+        const me = (await call('GET', '/drive/v3/about?fields=user(emailAddress)')).user.emailAddress;
+        if (me !== account) { folders.clear(); children.clear(); for (const i of items.values()) i.state = 'wait'; } // 계정이 바뀌면 처음부터
+        account = me; $('who').textContent = T.as(me);
+      } catch (e) { token = null; $('who').textContent = T.loginFail; }
+      $('login').textContent = T.other; refresh();
+    },
+  });
+  $('login').disabled = false;
+}
+$('gsi').addEventListener('load', gsiReady);
+$('gsi').addEventListener('error', () => { $('who').textContent = T.gsiFail; });
+if (window.google && google.accounts) gsiReady();
+$('login').onclick = () => client.requestAccessToken({ prompt: 'select_account' });
+
+// ── 드라이브 요청 ──
+async function request(method, url, body, headers = {}) {
+  for (let n = 1; ; n++) {
+    if (!token || Date.now() > tokenUntil) { token = null; throw new Fatal(T.again); }
+    let r = null;
+    try {
+      r = await fetch(url.startsWith('/') ? API + url : url, {
+        method, body: body && JSON.stringify(body),
+        headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json; charset=UTF-8' } : {}), ...headers },
+      });
+    } catch (e) { if (n >= MAX_TRIES) throw new Error(T.offline); }
+    if (r) {
+      if (r.ok) return r;
+      const text = await r.text();
+      if (r.status === 401) { token = null; throw new Fatal(T.again); }
+      if (text.includes('storageQuotaExceeded')) throw new Fatal(T.quota);
+      const again = r.status >= 500 || r.status === 429 || (r.status === 403 && /rateLimitExceeded/i.test(text));
+      if (!again || n >= MAX_TRIES) throw new Error('Google Drive ' + r.status);
+    }
+    await wait(n);
+  }
+}
+const call = async (m, u, b) => (await request(m, u, b)).json();
+async function wait(n) { await sleep(Math.min(30000, RETRY_MS * 2 ** (n - 1))); if (stopping) throw new Fatal(T.stopped); }
+const q = s => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+// 같은 폴더를 두 번 만들지 않게 약속(Promise)을 기억한다. 실패하면 잊어서 다시 시도할 수 있다.
+const folders = new Map(), children = new Map();
+const once = (map, key, f) => { if (!map.has(key)) { const p = f(); map.set(key, p); p.catch(() => map.delete(key)); } return map.get(key); };
+function folderId(path) { // 'Ieodam/books/comics/제목'
+  if (!path) return Promise.resolve('root');
+  return once(folders, path, async () => {
+    const i = path.lastIndexOf('/'), parent = await folderId(i < 0 ? '' : path.slice(0, i)), name = path.slice(i + 1);
+    const found = await call('GET', '/drive/v3/files?' + new URLSearchParams({
+      q: `'${q(parent)}' in parents and name = '${q(name)}' and mimeType = '${FOLDER}' and trashed = false`,
+      fields: 'files(id)', orderBy: 'createdTime', pageSize: '10', spaces: 'drive', // 앱과 같이 가장 먼저 만든 것
+    }));
+    if (found.files.length) return found.files[0].id;
+    return (await call('POST', '/drive/v3/files?fields=id', { name, mimeType: FOLDER, parents: [parent] })).id;
+  });
+}
+function childrenOf(path) { // 이름 → 크기
+  return once(children, path, async () => {
+    const parent = await folderId(path), out = new Map();
+    let page = '';
+    do {
+      const r = await call('GET', '/drive/v3/files?' + new URLSearchParams({
+        q: `'${q(parent)}' in parents and trashed = false`, fields: 'nextPageToken,files(name,size)', pageSize: '1000', spaces: 'drive', ...(page ? { pageToken: page } : {}),
+      }));
+      for (const f of r.files) out.set(f.name.normalize('NFC'), Number(f.size || -1));
+      page = r.nextPageToken;
+    } while (page);
+    return out;
+  });
+}
+
+// 이어 올리기. 끊기면 구글에 어디까지 받았는지 물어보고 거기부터 보낸다.
+function put(url, blob, range, onSent) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Range', range);
+    if (onSent) x.upload.onprogress = e => onSent(e.loaded);
+    x.onload = () => { active.delete(x); resolve(x); };
+    x.onerror = x.onabort = () => { active.delete(x); reject(new Error(T.offline)); };
+    active.add(x);
+    x.send(blob);
+  });
+}
+async function upload(item, name, parent) {
+  const f = item.file, total = f.size;
+  const begin = async () => (await request('POST', '/upload/drive/v3/files?uploadType=resumable&fields=id',
+    { name, parents: [parent] }, { 'X-Upload-Content-Length': String(total), 'X-Upload-Content-Type': f.type || 'application/octet-stream' })).headers.get('Location');
+  const next = x => { const m = /-(\d+)$/.exec(x.getResponseHeader('Range') || ''); return m ? Number(m[1]) + 1 : 0; };
+  let url = await begin(), at = 0, ask = false, fails = 0;
+  for (;;) {
+    if (stopping) throw new Fatal(T.stopped);
+    let x = null;
+    if (ask) {
+      x = await put(url, null, `bytes */${total}`).catch(() => null); // 어디까지 받았는지
+    } else {
+      const end = Math.min(at + CHUNK, total), blob = f.slice(at, end);
+      try { await blob.slice(0, 1).arrayBuffer(); } catch (e) { throw new Error(T.changed); }
+      x = await put(url, blob, `bytes ${at}-${end - 1}/${total}`, n => { item.sent = at + n; draw(); }).catch(() => null);
+    }
+    if (x && (x.status === 200 || x.status === 201)) { item.sent = total; return; }
+    if (x && x.responseText.includes('storageQuotaExceeded')) throw new Fatal(T.quota);
+    if (x && x.status === 308) {
+      const to = next(x);
+      if (to > at) fails = 0; else if (!ask) fails++;
+      at = item.sent = to;
+      ask = false;
+      if (fails < MAX_TRIES) continue;
+    } else if (x && (x.status === 404 || x.status === 410)) { // 올리기 주소가 끝남: 처음부터
+      url = await begin(); at = item.sent = 0; ask = false; fails++;
+    } else { ask = true; fails++; }
+    if (fails >= MAX_TRIES) throw new Error(x ? 'Google Drive ' + x.status : T.offline);
+    await wait(fails);
+  }
+}
+
+// ── 책 고르기 ──
+const items = new Map(); // 'books 안 경로' → { file, dir, name, kind, state, sent, error }
+let skipped = 0, running = false, stopping = false;
+const active = new Set();
+
+async function readEntry(entry, parts, out) {
+  if (entry.name.startsWith('.') || entry.name === '__MACOSX') return;
+  if (entry.isFile) {
+    out.push({ file: await new Promise((ok, no) => entry.file(ok, no)), parts });
+  } else {
+    const reader = entry.createReader();
+    for (;;) { // 한 번에 100개씩만 준다
+      const some = await new Promise((ok, no) => reader.readEntries(ok, no));
+      if (!some.length) break;
+      for (const e of some) await readEntry(e, [...parts, entry.name], out);
+    }
+  }
+}
+function add(found) { // [{ file, parts: 든 폴더 이름들 }]
+  const books = new Map(); // 폴더 → 이름(확장자 뺀) → 종류
+  for (const { file, parts } of found) {
+    const kind = KIND[extOf(file.name)], d = parts.join('/');
+    if (!kind) continue;
+    if (!books.has(d)) books.set(d, new Map());
+    books.get(d).set(stemOf(file.name), kind);
+  }
+  for (const { file, parts } of found) {
+    const name = file.name.normalize('NFC'), ext = extOf(name);
+    if (name.startsWith('.')) continue;
+    let kind = KIND[ext];
+    if (!kind && IMAGES.has(ext)) { // 책과 이름이 같은 그림은 표지, 책이 없는 폴더의 그림은 만화
+      const here = books.get(parts.join('/'));
+      kind = here ? here.get(stemOf(file.name)) : parts.length ? 'comics' : undefined;
+    }
+    if (!kind) { skipped++; continue; }
+    const path = parts.map(x => x.normalize('NFC'));
+    for (const top of ['Ieodam', 'books', kind]) if (path[0] === top) path.shift(); // 서재 폴더째 끌어다 놓아도 겹치지 않게
+    const dir = ['Ieodam', 'books', kind, ...path].join('/');
+    const old = items.get(dir + '/' + name);
+    if (old && old.file.size === file.size && old.state !== 'wait') continue;
+    items.set(dir + '/' + name, { file, dir, name, kind, state: 'wait', sent: 0, error: '' });
+  }
+  refresh();
+  if (!items.size) $('summary').textContent = T.nothing;
+}
+const fromInput = e => {
+  add([...e.target.files].map(file => {
+    const parts = file.webkitRelativePath ? file.webkitRelativePath.split('/').slice(0, -1) : [];
+    return { file, parts };
+  }).filter(x => !x.parts.some(d => d.startsWith('.') || d === '__MACOSX')));
+  e.target.value = '';
+};
+$('dirInput').onchange = fromInput; $('fileInput').onchange = fromInput;
+$('pickDir').onclick = () => $('dirInput').click();
+$('pickFiles').onclick = () => $('fileInput').click();
+$('clear').onclick = () => { items.clear(); skipped = 0; $('msg').textContent = ''; $('prog').hidden = true; $('errors').replaceChildren(); refresh(); };
+for (const t of ['dragover', 'drop']) window.addEventListener(t, e => e.preventDefault()); // 옆에 놓아도 파일이 열리지 않게
+const drop = $('drop');
+drop.addEventListener('dragover', () => drop.classList.add('over'));
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', async e => {
+  drop.classList.remove('over');
+  if (running) return;
+  const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  $('summary').textContent = T.reading;
+  const out = [];
+  for (const en of entries) { try { await readEntry(en, [], out); } catch (err) { skipped++; } }
+  add(out);
+});
+
+// ── 화면 ──
+const left = () => [...items.values()].filter(i => i.state === 'wait' || i.state === 'fail');
+function refresh() {
+  const groups = new Map();
+  for (const i of items.values()) {
+    const g = groups.get(i.dir) || { n: 0, size: 0, kind: i.kind, path: i.dir.split('/').slice(3) };
+    g.n++; g.size += i.file.size; groups.set(i.dir, g);
+  }
+  $('list').replaceChildren(...[...groups.values()].map(g => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = [T[g.kind], ...g.path].join(' › '); b.textContent = T.count(g.n) + ' · ' + size(g.size);
+    li.append(a, b); return li;
+  }));
+  const all = [...items.values()], rest = left();
+  $('summary').textContent = all.length ? T.total(all.length, size(all.reduce((s, i) => s + i.file.size, 0))) + (skipped ? T.skipped(skipped) : '') : '';
+  $('clear').hidden = !all.length || running;
+  $('start').hidden = running; $('stop').hidden = !running;
+  $('start').disabled = !token || !rest.length;
+  $('start').textContent = rest.length && rest.length < all.length || rest.some(i => i.state === 'fail') ? T.resume : T.start;
+  for (const id of ['login', 'pickDir', 'pickFiles']) $(id).disabled = running || (id === 'login' && !client);
+}
+let drawing = false;
+function draw() {
+  if (drawing) return;
+  drawing = true;
+  setTimeout(() => {
+    drawing = false;
+    const all = [...items.values()], ok = all.filter(i => i.state === 'done' || i.state === 'skip');
+    const total = all.reduce((s, i) => s + i.file.size, 0), sent = all.reduce((s, i) => s + Math.min(i.sent, i.file.size), 0);
+    $('bar').value = total ? sent / total : 0;
+    $('now').textContent = T.now(ok.length, all.length, size(sent), size(total));
+  }, 100);
+}
+
+// ── 올리기 ──
+async function one(item) {
+  if (!item.file.size) throw new Error(T.empty);
+  const kids = await childrenOf(item.dir), parent = await folderId(item.dir), ext = extOf(item.name);
+  let name = item.name;
+  for (let n = 2; kids.has(name); n++) { // 같은 이름·크기면 이미 있는 책, 크기가 다르면 (2), (3)…
+    if (kids.get(name) === item.file.size) { item.sent = item.file.size; item.state = 'skip'; return; }
+    name = `${stemOf(item.name)} (${n}).${ext}`;
+  }
+  kids.set(name, item.file.size); // 같이 올리는 다른 책이 이 이름을 못 쓰게
+  try { await upload(item, name, parent); } catch (e) { kids.delete(name); throw e; }
+  item.state = 'done';
+}
+$('start').onclick = async () => {
+  if (running) return;
+  running = true; stopping = false;
+  const queue = left();
+  for (const i of queue) { i.state = 'wait'; i.sent = 0; i.error = ''; }
+  $('errors').replaceChildren(); $('prog').hidden = false; $('msg').className = ''; $('msg').textContent = T.running;
+  refresh(); draw();
+  let lock = null, fatal = null;
+  try { lock = await navigator.wakeLock.request('screen'); } catch (e) { } // 올리는 동안 컴퓨터가 잠들지 않게(되면)
+  await Promise.all(Array.from({ length: PARALLEL }, async () => {
+    while (queue.length && !fatal) {
+      const item = queue.shift();
+      try { await one(item); } catch (e) {
+        item.sent = 0;
+        if (e instanceof Fatal) { fatal = fatal || e; halt(); } else { item.state = 'fail'; item.error = e.message; }
+      }
+      draw();
+    }
+  }));
+  if (lock) lock.release().catch(() => { });
+  running = false;
+  const all = [...items.values()], n = s => all.filter(i => i.state === s).length, bad = all.filter(i => i.state === 'fail');
+  $('msg').className = fatal || bad.length ? 'bad' : 'ok';
+  $('msg').textContent = fatal ? fatal.message : bad.length ? T.failed(n('done'), bad.length) : T.done(n('done'), n('skip'));
+  $('errors').replaceChildren(...bad.slice(0, 50).map(i => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = i.name; b.textContent = i.error; li.append(a, b); return li;
+  }));
+  refresh(); draw();
+};
+function halt() { stopping = true; for (const x of active) x.abort(); }
+$('stop').onclick = () => { $('msg').textContent = T.stopping; halt(); };
+window.addEventListener('beforeunload', e => { if (running) e.preventDefault(); });
+refresh();
+</script>
+</body>
+</html>
