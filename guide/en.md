@@ -105,7 +105,7 @@ Books you upload on the Drive website (drive.google.com) don't appear right away
 3. On the page that opens, press the allow button (**허용하기**) and sign in with the **same Google account** as in the app.
 4. In the app, open your Google Drive library → **Files opened from Drive**, and download the books.
 
-Whole folders can't be opened, and the files appear in one list rather than by folder. If you add several comics, **put the title in the file name**, like `Title 01.zip`. Allow newly uploaded files the same way.
+Whole folders can't be opened, and the files appear in one list rather than by folder. If you add several comics, **put the title in the file name**, like `Title 01.zip`. Allow newly uploaded files the same way. If Ieodam isn't in the menu, use the [upload page](https://moonscstudio.github.io/ieodam/upload/) instead.
 
 ### From a computer (iPhone, iPad)
 
