@@ -307,7 +307,7 @@ No. Use Google Drive, or read on one device without storage.
 Check that both devices use **the same storage** (the same Google account or the same NAS library folder) and are online. Books are matched by file contents, so make sure you didn't edit one copy or add a different edition.
 
 **Books I put in Google Drive don't appear.**
-Ieodam can't see books you add directly on the Drive website. Upload them with [Upload books to Ieodam](../../upload/) instead ([section 3](#s3)).
+Books you add directly on the Drive website don't appear right away. Upload them with [Upload books to Ieodam](../../upload/), or allow them once with "Open with" on the Drive website ([section 3](#s3)).
 
 **TXT text looks garbled.**
 Ieodam handles UTF-8 and CP949 (EUC-KR). If it's still garbled, the file may use another encoding; save it as UTF-8 and add it again.
